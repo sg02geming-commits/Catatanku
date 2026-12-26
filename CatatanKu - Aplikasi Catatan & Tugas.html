@@ -1,0 +1,2339 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CatatanKu — All-in-One Notes & Task Manager</title>
+    <style>
+        /* =========================================================
+           VARIABEL TEMA & DESIGN TOKENS (LIGHT & DARK MODE)
+           ========================================================= */
+        :root {
+            --bg-app: #f4f5f7;
+            --bg-sidebar: #ffffff;
+            --bg-card: #ffffff;
+            --bg-elevated: #ffffff;
+            --bg-input: #f1f3f5;
+            --bg-hover: #e9ecef;
+            --text-primary: #1a1d21;
+            --text-secondary: #5a6270;
+            --text-muted: #8b949e;
+            --border-color: #e2e6ea;
+            --accent: #4f46e5;
+            --accent-hover: #4338ca;
+            --accent-soft: #eef2ff;
+            --danger: #ef4444;
+            --danger-soft: #fef2f2;
+            --warning: #f59e0b;
+            --warning-soft: #fffbeb;
+            --success: #10b981;
+            --success-soft: #ecfdf5;
+            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
+            --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.14);
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --sidebar-width: 260px;
+
+            /* Warna Pastel Kartu (Light) */
+            --note-default: #ffffff;
+            --note-yellow: #fef9c3;
+            --note-blue: #e0f2fe;
+            --note-green: #dcfce7;
+            --note-purple: #f3e8ff;
+            --note-pink: #fce7f3;
+        }
+
+        [data-theme="dark"] {
+            --bg-app: #0f1115;
+            --bg-sidebar: #161920;
+            --bg-card: #1c202a;
+            --bg-elevated: #222734;
+            --bg-input: #262b38;
+            --bg-hover: #2d3342;
+            --text-primary: #f1f5f9;
+            --text-secondary: #a1a9b8;
+            --text-muted: #6c7586;
+            --border-color: #2c3342;
+            --accent: #6366f1;
+            --accent-hover: #818cf8;
+            --accent-soft: rgba(99, 102, 241, 0.18);
+            --danger: #f87171;
+            --danger-soft: rgba(248, 113, 113, 0.15);
+            --warning: #fbbf24;
+            --warning-soft: rgba(251, 191, 36, 0.15);
+            --success: #34d399;
+            --success-soft: rgba(52, 211, 153, 0.15);
+            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+            --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
+            --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.55);
+
+            /* Warna Pastel Kartu (Dark - Lembut & Tetap Terbaca) */
+            --note-default: #1c202a;
+            --note-yellow: #3b3519;
+            --note-blue: #172e3d;
+            --note-green: #163324;
+            --note-purple: #2d1f3d;
+            --note-pink: #3d1d2e;
+        }
+
+        /* =========================================================
+           RESET & DASAR
+           ========================================================= */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-app);
+            color: var(--text-primary);
+            line-height: 1.5;
+            min-height: 100vh;
+            overflow-x: hidden;
+            transition: background-color 0.25s ease, color 0.25s ease;
+        }
+
+        button, input, select, textarea {
+            font-family: inherit;
+            color: inherit;
+        }
+
+        button {
+            cursor: pointer;
+            border: none;
+            background: transparent;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: all 0.18s ease;
+        }
+
+        svg {
+            width: 18px;
+            height: 18px;
+            stroke-width: 2;
+            flex-shrink: 0;
+        }
+
+        /* Scrollbar Halus */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 99px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--text-muted);
+        }
+
+        /* =========================================================
+           TATA LETAK UTAMA (SIDEBAR + KONTEN)
+           ========================================================= */
+        .app-layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: var(--sidebar-width);
+            background-color: var(--bg-sidebar);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            padding: 18px 14px;
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            z-index: 40;
+            transition: transform 0.25s ease, background-color 0.25s ease;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 6px 10px 18px;
+            font-size: 1.2rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            color: var(--text-primary);
+        }
+
+        .brand-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, var(--accent), #8b5cf6);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 10px rgba(79, 70, 229, 0.3);
+        }
+
+        .nav-section-title {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+            padding: 12px 12px 6px;
+        }
+
+        .nav-list {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .nav-item {
+            width: 100%;
+            justify-content: flex-start;
+            padding: 10px 12px;
+            border-radius: var(--radius-sm);
+            font-size: 0.92rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        .nav-item:hover {
+            background-color: var(--bg-hover);
+            color: var(--text-primary);
+        }
+
+        .nav-item.active {
+            background-color: var(--accent-soft);
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        .nav-badge {
+            margin-left: auto;
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 99px;
+            background-color: var(--bg-input);
+            color: var(--text-secondary);
+        }
+
+        .nav-item.active .nav-badge {
+            background-color: var(--accent);
+            color: #fff;
+        }
+
+        .tags-scroll {
+            overflow-y: auto;
+            max-height: 210px;
+            padding-right: 2px;
+        }
+
+        .sidebar-footer {
+            margin-top: auto;
+            padding-top: 14px;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.45);
+            z-index: 35;
+        }
+
+        /* Konten Utama */
+        .main-content {
+            flex: 1;
+            margin-left: var(--sidebar-width);
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        /* Header / Topbar */
+        .topbar {
+            position: sticky;
+            top: 0;
+            z-index: 25;
+            background-color: var(--bg-sidebar);
+            border-bottom: 1px solid var(--border-color);
+            padding: 12px 24px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .mobile-menu-btn {
+            display: none;
+            padding: 8px;
+            border-radius: var(--radius-sm);
+            color: var(--text-primary);
+        }
+
+        .mobile-menu-btn:hover {
+            background-color: var(--bg-hover);
+        }
+
+        .search-box {
+            flex: 1;
+            min-width: 200px;
+            max-width: 480px;
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .search-box svg {
+            position: absolute;
+            left: 12px;
+            color: var(--text-muted);
+            pointer-events: none;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 9px 14px 9px 38px;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-input);
+            font-size: 0.92rem;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .search-box input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-soft);
+            background-color: var(--bg-card);
+        }
+
+        .topbar-actions {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .icon-btn {
+            width: 38px;
+            height: 38px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-card);
+            color: var(--text-secondary);
+        }
+
+        .icon-btn:hover {
+            background-color: var(--bg-hover);
+            color: var(--text-primary);
+        }
+
+        .icon-btn.active {
+            background-color: var(--accent-soft);
+            color: var(--accent);
+            border-color: var(--accent);
+        }
+
+        .btn-primary {
+            background-color: var(--accent);
+            color: #fff;
+            padding: 9px 16px;
+            border-radius: var(--radius-sm);
+            font-size: 0.9rem;
+            font-weight: 600;
+            box-shadow: 0 2px 6px rgba(79, 70, 229, 0.25);
+        }
+
+        .btn-primary:hover {
+            background-color: var(--accent-hover);
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background-color: var(--bg-input);
+            color: var(--text-primary);
+            padding: 8px 14px;
+            border-radius: var(--radius-sm);
+            font-size: 0.88rem;
+            font-weight: 500;
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-secondary:hover {
+            background-color: var(--bg-hover);
+        }
+
+        .btn-danger {
+            background-color: var(--danger-soft);
+            color: var(--danger);
+            padding: 8px 14px;
+            border-radius: var(--radius-sm);
+            font-size: 0.88rem;
+            font-weight: 600;
+        }
+
+        .btn-danger:hover {
+            background-color: var(--danger);
+            color: #fff;
+        }
+
+        /* Area Kerja */
+        .workspace {
+            padding: 24px;
+            max-width: 1320px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        .workspace-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .page-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .controls-bar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .select-control {
+            padding: 8px 12px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-card);
+            font-size: 0.88rem;
+            outline: none;
+            cursor: pointer;
+        }
+
+        /* =========================================================
+           GRID & LIST CATATAN
+           ========================================================= */
+        .notes-section-label {
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+            margin: 18px 0 10px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .notes-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(275px, 1fr));
+            gap: 16px;
+        }
+
+        .notes-grid.list-view {
+            grid-template-columns: 1fr;
+        }
+
+        .note-card {
+            background-color: var(--note-default);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            box-shadow: var(--shadow-sm);
+            cursor: pointer;
+            transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+            position: relative;
+        }
+
+        .note-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+            border-color: var(--accent);
+        }
+
+        .note-card[data-color="yellow"] { background-color: var(--note-yellow); }
+        .note-card[data-color="blue"] { background-color: var(--note-blue); }
+        .note-card[data-color="green"] { background-color: var(--note-green); }
+        .note-card[data-color="purple"] { background-color: var(--note-purple); }
+        .note-card[data-color="pink"] { background-color: var(--note-pink); }
+
+        .note-card-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .note-card-title {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            word-break: break-word;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .pin-indicator {
+            color: var(--accent);
+            flex-shrink: 0;
+        }
+
+        .note-card-preview {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            word-break: break-word;
+            display: -webkit-box;
+            -webkit-line-clamp: 5;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            line-height: 1.55;
+        }
+
+        .notes-grid.list-view .note-card-preview {
+            -webkit-line-clamp: 2;
+        }
+
+        .note-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: auto;
+        }
+
+        .tag-pill {
+            font-size: 0.74rem;
+            font-weight: 600;
+            padding: 3px 9px;
+            border-radius: 99px;
+            background-color: rgba(127, 127, 127, 0.14);
+            color: var(--text-primary);
+        }
+
+        .note-card-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-top: 8px;
+            border-top: 1px solid rgba(127, 127, 127, 0.18);
+            font-size: 0.76rem;
+            color: var(--text-muted);
+        }
+
+        .card-actions {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .card-action-btn {
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            color: var(--text-secondary);
+        }
+
+        .card-action-btn:hover {
+            background-color: rgba(127, 127, 127, 0.2);
+            color: var(--text-primary);
+        }
+
+        .card-action-btn.danger:hover {
+            background-color: var(--danger-soft);
+            color: var(--danger);
+        }
+
+        /* =========================================================
+           MANAJEMEN TUGAS (TO-DO LIST)
+           ========================================================= */
+        .tasks-container {
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .task-progress-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 18px 20px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        .progress-bar-bg {
+            width: 100%;
+            height: 10px;
+            background-color: var(--bg-input);
+            border-radius: 99px;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--accent), var(--success));
+            border-radius: 99px;
+            transition: width 0.35s ease;
+        }
+
+        .task-form {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 16px;
+            display: grid;
+            grid-template-columns: 1fr auto auto auto;
+            gap: 10px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .task-form input[type="text"],
+        .task-form input[type="date"],
+        .task-form select {
+            padding: 10px 12px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-input);
+            font-size: 0.92rem;
+            outline: none;
+        }
+
+        .task-form input:focus,
+        .task-form select:focus {
+            border-color: var(--accent);
+        }
+
+        .task-filters {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .filter-chip {
+            padding: 7px 14px;
+            border-radius: 99px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+        }
+
+        .filter-chip.active {
+            background-color: var(--accent);
+            color: #fff;
+            border-color: var(--accent);
+        }
+
+        .task-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .task-item {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 14px 16px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            box-shadow: var(--shadow-sm);
+            transition: all 0.2s ease;
+        }
+
+        .task-item:hover {
+            border-color: var(--accent);
+        }
+
+        .task-item.completed {
+            opacity: 0.65;
+        }
+
+        .task-item.completed .task-text {
+            text-decoration: line-through;
+            color: var(--text-muted);
+        }
+
+        .task-checkbox {
+            width: 20px;
+            height: 20px;
+            accent-color: var(--accent);
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .task-body {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .task-text {
+            font-size: 0.96rem;
+            font-weight: 500;
+            word-break: break-word;
+        }
+
+        .task-meta {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 5px;
+            flex-wrap: wrap;
+        }
+
+        .priority-badge {
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 99px;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+
+        .priority-high { background-color: var(--danger-soft); color: var(--danger); }
+        .priority-medium { background-color: var(--warning-soft); color: var(--warning); }
+        .priority-low { background-color: var(--success-soft); color: var(--success); }
+
+        .due-badge {
+            font-size: 0.76rem;
+            color: var(--text-secondary);
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .due-badge.overdue {
+            color: var(--danger);
+            font-weight: 600;
+        }
+
+        .due-badge.today {
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        /* =========================================================
+           EMPTY STATE
+           ========================================================= */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-muted);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .empty-state svg {
+            width: 52px;
+            height: 52px;
+            opacity: 0.45;
+        }
+
+        .empty-state h3 {
+            font-size: 1.15rem;
+            color: var(--text-primary);
+        }
+
+        /* =========================================================
+           MODAL EDITOR CATATAN (RICH TEXT)
+           ========================================================= */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background-color: rgba(0, 0, 0, 0.55);
+            backdrop-filter: blur(3px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 60;
+            padding: 16px;
+        }
+
+        .modal-backdrop.open {
+            display: flex;
+        }
+
+        .editor-modal {
+            width: 100%;
+            max-width: 820px;
+            max-height: 90vh;
+            background-color: var(--note-default);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-lg);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transition: max-width 0.25s ease, max-height 0.25s ease, background-color 0.25s ease;
+        }
+
+        .editor-modal[data-color="yellow"] { background-color: var(--note-yellow); }
+        .editor-modal[data-color="blue"] { background-color: var(--note-blue); }
+        .editor-modal[data-color="green"] { background-color: var(--note-green); }
+        .editor-modal[data-color="purple"] { background-color: var(--note-purple); }
+        .editor-modal[data-color="pink"] { background-color: var(--note-pink); }
+
+        .editor-modal.focus-mode {
+            max-width: 100vw;
+            width: 100vw;
+            height: 100vh;
+            max-height: 100vh;
+            border-radius: 0;
+            border: none;
+        }
+
+        .modal-backdrop.focus-backdrop {
+            padding: 0;
+        }
+
+        .editor-header {
+            padding: 12px 18px;
+            border-bottom: 1px solid rgba(127, 127, 127, 0.18);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .editor-header-left,
+        .editor-header-right {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .color-palette {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 0 6px;
+        }
+
+        .color-dot {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            border: 2px solid var(--border-color);
+            cursor: pointer;
+            transition: transform 0.15s;
+        }
+
+        .color-dot:hover {
+            transform: scale(1.15);
+        }
+
+        .color-dot.selected {
+            border-color: var(--accent);
+            transform: scale(1.15);
+        }
+
+        .color-dot[data-color="default"] { background: #ffffff; }
+        .color-dot[data-color="yellow"] { background: #fde047; }
+        .color-dot[data-color="blue"] { background: #7dd3fc; }
+        .color-dot[data-color="green"] { background: #86efac; }
+        .color-dot[data-color="purple"] { background: #d8b4fe; }
+        .color-dot[data-color="pink"] { background: #f9a8d4; }
+
+        .editor-toolbar {
+            padding: 8px 18px;
+            border-bottom: 1px solid rgba(127, 127, 127, 0.18);
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            flex-wrap: wrap;
+            background-color: rgba(127, 127, 127, 0.05);
+        }
+
+        .tb-btn {
+            min-width: 32px;
+            height: 32px;
+            padding: 0 8px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .tb-btn:hover {
+            background-color: rgba(127, 127, 127, 0.18);
+        }
+
+        .tb-divider {
+            width: 1px;
+            height: 20px;
+            background-color: rgba(127, 127, 127, 0.25);
+            margin: 0 4px;
+        }
+
+        .editor-body {
+            padding: 20px 24px;
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .editor-title-input {
+            width: 100%;
+            font-size: 1.55rem;
+            font-weight: 800;
+            border: none;
+            outline: none;
+            background: transparent;
+            color: var(--text-primary);
+            letter-spacing: -0.02em;
+        }
+
+        .editor-title-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .editor-tags-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .editor-tag-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 10px;
+            border-radius: 99px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            background-color: rgba(127, 127, 127, 0.16);
+        }
+
+        .editor-tag-chip button {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        .editor-tag-chip button:hover {
+            background: rgba(0,0,0,0.15);
+            color: var(--danger);
+        }
+
+        .tag-input {
+            border: 1px dashed rgba(127, 127, 127, 0.4);
+            background: transparent;
+            border-radius: 99px;
+            padding: 4px 10px;
+            font-size: 0.8rem;
+            outline: none;
+            width: 130px;
+        }
+
+        .tag-input:focus {
+            border-color: var(--accent);
+            border-style: solid;
+        }
+
+        .editor-content {
+            flex: 1;
+            min-height: 260px;
+            outline: none;
+            font-size: 1rem;
+            line-height: 1.7;
+            color: var(--text-primary);
+            word-break: break-word;
+        }
+
+        .editor-content:empty:before {
+            content: attr(data-placeholder);
+            color: var(--text-muted);
+            pointer-events: none;
+        }
+
+        .editor-content h1, .editor-content h2, .editor-content h3 {
+            margin: 12px 0 6px;
+            line-height: 1.3;
+        }
+
+        .editor-content ul, .editor-content ol {
+            padding-left: 24px;
+            margin: 8px 0;
+        }
+
+        .editor-content blockquote {
+            border-left: 4px solid var(--accent);
+            padding: 6px 14px;
+            margin: 10px 0;
+            background-color: rgba(127, 127, 127, 0.1);
+            border-radius: 0 8px 8px 0;
+            font-style: italic;
+        }
+
+        .editor-content pre {
+            background-color: rgba(0, 0, 0, 0.82);
+            color: #e2e8f0;
+            padding: 12px 14px;
+            border-radius: 8px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 0.88rem;
+            overflow-x: auto;
+            margin: 10px 0;
+        }
+
+        .inline-check {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 4px 0;
+        }
+
+        .inline-check input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            accent-color: var(--accent);
+            cursor: pointer;
+        }
+
+        .editor-footer {
+            padding: 10px 20px;
+            border-top: 1px solid rgba(127, 127, 127, 0.18);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .editor-stats {
+            display: flex;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        /* =========================================================
+           TOAST NOTIFIKASI
+           ========================================================= */
+        .toast-container {
+            position: fixed;
+            bottom: 22px;
+            right: 22px;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .toast {
+            background-color: var(--bg-elevated);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            border-left: 4px solid var(--accent);
+            padding: 12px 16px;
+            border-radius: var(--radius-sm);
+            box-shadow: var(--shadow-lg);
+            font-size: 0.9rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            animation: slideIn 0.25s ease;
+        }
+
+        .toast.success { border-left-color: var(--success); }
+        .toast.danger { border-left-color: var(--danger); }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(30px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        /* =========================================================
+           RESPONSIF MOBILE & TABLET
+           ========================================================= */
+        @media (max-width: 900px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+            .sidebar.open {
+                transform: translateX(0);
+            }
+            .sidebar-overlay.open {
+                display: block;
+            }
+            .main-content {
+                margin-left: 0;
+            }
+            .mobile-menu-btn {
+                display: inline-flex;
+            }
+            .task-form {
+                grid-template-columns: 1fr 1fr;
+            }
+            .task-form input[type="text"] {
+                grid-column: 1 / -1;
+            }
+            .task-form button[type="submit"] {
+                grid-column: 1 / -1;
+            }
+        }
+
+        @media (max-width: 560px) {
+            .topbar { padding: 10px 14px; }
+            .workspace { padding: 16px; }
+            .notes-grid { grid-template-columns: 1fr; }
+            .editor-modal { max-height: 95vh; }
+            .editor-body { padding: 16px; }
+        }
+
+        /* =========================================================
+           PRINT STYLE (CETAK CATATAN)
+           ========================================================= */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #editorModal, #editorModal * {
+                visibility: visible;
+            }
+            #editorModal {
+                position: fixed;
+                inset: 0;
+                width: 100%;
+                max-width: 100%;
+                height: auto;
+                max-height: none;
+                border: none;
+                box-shadow: none;
+                background: #fff !important;
+                color: #000 !important;
+            }
+            .editor-header, .editor-toolbar, .editor-footer, .tag-input {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-layout">
+        <!-- Overlay Mobile Sidebar -->
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+        <!-- Sidebar Navigasi -->
+        <aside class="sidebar" id="sidebar">
+            <div class="brand">
+                <div class="brand-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                </div>
+                <span>CatatanKu</span>
+            </div>
+
+            <div class="nav-list">
+                <button class="nav-item active" data-view="all">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                    Semua Catatan
+                    <span class="nav-badge" id="badgeAll">0</span>
+                </button>
+                <button class="nav-item" data-view="pinned">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
+                    Disematkan
+                    <span class="nav-badge" id="badgePinned">0</span>
+                </button>
+                <button class="nav-item" data-view="tasks">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                    Daftar Tugas
+                    <span class="nav-badge" id="badgeTasks">0</span>
+                </button>
+                <button class="nav-item" data-view="archive">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
+                    Arsip
+                    <span class="nav-badge" id="badgeArchive">0</span>
+                </button>
+                <button class="nav-item" data-view="trash">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                    Sampah
+                    <span class="nav-badge" id="badgeTrash">0</span>
+                </button>
+            </div>
+
+            <div class="nav-section-title">Tag / Kategori</div>
+            <div class="nav-list tags-scroll" id="sidebarTags">
+                <!-- Daftar tag dirender oleh JS -->
+            </div>
+
+            <div class="sidebar-footer">
+                <button class="nav-item" id="btnExportJson" title="Backup semua catatan & tugas ke JSON">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    Ekspor Backup (.JSON)
+                </button>
+                <button class="nav-item" id="btnImportJson" title="Pulihkan data dari file JSON">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    Impor Backup (.JSON)
+                </button>
+                <input type="file" id="importFileInput" accept=".json" hidden>
+            </div>
+        </aside>
+
+        <!-- Konten Utama -->
+        <main class="main-content">
+            <!-- Topbar -->
+            <header class="topbar">
+                <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Buka Menu">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+                </button>
+
+                <div class="search-box">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" id="searchInput" placeholder="Cari judul, isi catatan, atau tugas...">
+                </div>
+
+                <div class="topbar-actions">
+                    <button class="icon-btn active" id="btnGridView" title="Tampilan Grid">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                    </button>
+                    <button class="icon-btn" id="btnListView" title="Tampilan Daftar">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                    </button>
+                    <button class="icon-btn" id="btnThemeToggle" title="Ganti Mode Gelap/Terang">
+                        <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                    </button>
+                    <button class="btn-primary" id="btnNewNote">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        Catatan Baru
+                    </button>
+                </div>
+            </header>
+
+            <!-- Area Kerja -->
+            <div class="workspace">
+                <div class="workspace-header">
+                    <h1 class="page-title" id="pageTitle">Semua Catatan</h1>
+                    <div class="controls-bar" id="notesControls">
+                        <select class="select-control" id="sortSelect" aria-label="Urutkan catatan">
+                            <option value="newest">Terbaru diubah</option>
+                            <option value="oldest">Terlama diubah</option>
+                            <option value="title">Judul A-Z</option>
+                        </select>
+                        <button class="btn-danger" id="btnEmptyTrash" style="display:none;">
+                            Kosongkan Sampah
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tampilan Catatan -->
+                <div id="notesView">
+                    <div id="pinnedSection" style="display:none;">
+                        <div class="notes-section-label">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="width:14px;height:14px;"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
+                            Disematkan
+                        </div>
+                        <div class="notes-grid" id="pinnedGrid"></div>
+                    </div>
+
+                    <div id="othersSection">
+                        <div class="notes-section-label" id="othersLabel" style="display:none;">Catatan Lainnya</div>
+                        <div class="notes-grid" id="notesGrid"></div>
+                    </div>
+
+                    <div class="empty-state" id="notesEmpty" style="display:none;">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                        <h3 id="notesEmptyTitle">Belum ada catatan</h3>
+                        <p id="notesEmptyDesc">Klik tombol "Catatan Baru" untuk mulai mencatat ide, jurnal, atau daftar pentingmu.</p>
+                    </div>
+                </div>
+
+                <!-- Tampilan Tugas (To-Do) -->
+                <div id="tasksView" style="display:none;">
+                    <div class="tasks-container">
+                        <div class="task-progress-card">
+                            <div class="progress-header">
+                                <span>Progres Penyelesaian Tugas</span>
+                                <span id="taskProgressText">0 dari 0 selesai (0%)</span>
+                            </div>
+                            <div class="progress-bar-bg">
+                                <div class="progress-bar-fill" id="taskProgressBar"></div>
+                            </div>
+                        </div>
+
+                        <form class="task-form" id="taskForm">
+                            <input type="text" id="taskInput" placeholder="Tulis tugas baru yang ingin dikerjakan..." required>
+                            <select id="taskPriority" aria-label="Prioritas tugas">
+                                <option value="high">Prioritas Tinggi</option>
+                                <option value="medium" selected>Prioritas Sedang</option>
+                                <option value="low">Prioritas Rendah</option>
+                            </select>
+                            <input type="date" id="taskDueDate" aria-label="Tenggat waktu">
+                            <button type="submit" class="btn-primary">Tambah Tugas</button>
+                        </form>
+
+                        <div class="task-filters">
+                            <button class="filter-chip active" data-task-filter="all">Semua</button>
+                            <button class="filter-chip" data-task-filter="active">Aktif</button>
+                            <button class="filter-chip" data-task-filter="completed">Selesai</button>
+                        </div>
+
+                        <div class="task-list" id="taskList"></div>
+
+                        <div class="empty-state" id="tasksEmpty" style="display:none;">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                            <h3>Tidak ada tugas</h3>
+                            <p>Semua beres! Tambahkan tugas baru menggunakan formulir di atas.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal Editor Catatan -->
+    <div class="modal-backdrop" id="editorBackdrop">
+        <div class="editor-modal" id="editorModal" data-color="default">
+            <div class="editor-header">
+                <div class="editor-header-left">
+                    <div class="color-palette" id="colorPalette" title="Pilih warna kartu">
+                        <div class="color-dot selected" data-color="default"></div>
+                        <div class="color-dot" data-color="yellow"></div>
+                        <div class="color-dot" data-color="blue"></div>
+                        <div class="color-dot" data-color="green"></div>
+                        <div class="color-dot" data-color="purple"></div>
+                        <div class="color-dot" data-color="pink"></div>
+                    </div>
+                </div>
+                <div class="editor-header-right">
+                    <button class="icon-btn" id="edPinBtn" title="Sematkan / Lepas Sematan">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
+                    </button>
+                    <button class="icon-btn" id="edDuplicateBtn" title="Duplikat catatan">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                    </button>
+                    <button class="icon-btn" id="edExportTxtBtn" title="Ekspor ke .TXT">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>
+                    </button>
+                    <button class="icon-btn" id="edExportMdBtn" title="Ekspor ke Markdown (.MD)">
+                        <span style="font-size:0.72rem;font-weight:800;">MD</span>
+                    </button>
+                    <button class="icon-btn" id="edPrintBtn" title="Cetak catatan">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                    </button>
+                    <button class="icon-btn" id="edFocusBtn" title="Mode Fokus (Layar Penuh)">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+                    </button>
+                    <button class="icon-btn" id="edArchiveBtn" title="Arsipkan / Batalkan Arsip">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
+                    </button>
+                    <button class="icon-btn" id="edDeleteBtn" title="Pindahkan ke Sampah">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+                    </button>
+                    <button class="icon-btn" id="edCloseBtn" title="Tutup (Esc)">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Toolbar Rich Text -->
+            <div class="editor-toolbar">
+                <button class="tb-btn" data-cmd="bold" title="Tebal (Ctrl+B)"><b>B</b></button>
+                <button class="tb-btn" data-cmd="italic" title="Miring (Ctrl+I)"><i>I</i></button>
+                <button class="tb-btn" data-cmd="underline" title="Garis Bawah (Ctrl+U)"><u>U</u></button>
+                <button class="tb-btn" data-cmd="strikeThrough" title="Coret"><s>S</s></button>
+                <div class="tb-divider"></div>
+                <button class="tb-btn" data-cmd="formatBlock" data-val="H2" title="Heading">H</button>
+                <button class="tb-btn" data-cmd="insertUnorderedList" title="Daftar Poin">• List</button>
+                <button class="tb-btn" data-cmd="insertOrderedList" title="Daftar Angka">1. List</button>
+                <button class="tb-btn" id="tbChecklist" title="Checklist Inline">☑ Ceklis</button>
+                <div class="tb-divider"></div>
+                <button class="tb-btn" data-cmd="formatBlock" data-val="BLOCKQUOTE" title="Kutipan">❝ Kutipan</button>
+                <button class="tb-btn" data-cmd="formatBlock" data-val="PRE" title="Blok Kode">&lt;/&gt; Kode</button>
+            </div>
+
+            <div class="editor-body">
+                <input type="text" class="editor-title-input" id="edTitle" placeholder="Judul catatan...">
+                <div class="editor-tags-row" id="edTagsContainer">
+                    <input type="text" class="tag-input" id="edTagInput" placeholder="+ Tambah tag (Enter)">
+                </div>
+                <div class="editor-content" id="edContent" contenteditable="true" data-placeholder="Mulai tulis catatanmu di sini..."></div>
+            </div>
+
+            <div class="editor-footer">
+                <div class="editor-stats">
+                    <span id="statWords">0 kata</span>
+                    <span id="statChars">0 karakter</span>
+                    <span id="statUpdated">Diubah: -</span>
+                </div>
+                <div>
+                    <button class="btn-primary" id="edSaveBtn">Simpan & Tutup</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Wadah Toast Notifikasi -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+        /* =========================================================
+           STATE & KONFIGURASI PENYIMPANAN (LOCALSTORAGE)
+           ========================================================= */
+        const STORAGE_KEY_NOTES = 'catatanku_notes_v1';
+        const STORAGE_KEY_TASKS = 'catatanku_tasks_v1';
+        const STORAGE_KEY_THEME = 'catatanku_theme_v1';
+
+        let state = {
+            notes: [],
+            tasks: [],
+            view: 'all',          // 'all' | 'pinned' | 'tasks' | 'archive' | 'trash'
+            selectedTag: null,
+            search: '',
+            sort: 'newest',       // 'newest' | 'oldest' | 'title'
+            layout: 'grid',       // 'grid' | 'list'
+            taskFilter: 'all',    // 'all' | 'active' | 'completed'
+            activeNoteId: null
+        };
+
+        /* =========================================================
+           DATA AWAL (CONTOH CATATAN & TUGAS)
+           ========================================================= */
+        function getDefaultNotes() {
+            const now = Date.now();
+            return [
+                {
+                    id: 'n1',
+                    title: 'Selamat Datang di CatatanKu!',
+                    content: '<p>Aplikasi ini dirancang agar kamu bisa <b>mencatat apa saja</b> dengan cepat, rapi, dan nyaman. Semua perubahan disimpan <u>otomatis</u> di browser kamu.</p><h2>Fitur Unggulan</h2><ul><li>Rich text editor dengan checklist, kutipan, dan blok kode</li><li>Pilihan warna kartu pastel & Mode Gelap</li><li>Manajemen tugas (To-Do) dengan prioritas & tenggat waktu</li><li>Ekspor & impor backup data ke JSON, TXT, atau Markdown</li></ul><blockquote>"Ide yang tidak dicatat akan mudah hilang, tetapi catatan kecil bisa menjadi karya besar."</blockquote>',
+                    tags: ['Panduan', 'Produktivitas'],
+                    color: 'blue',
+                    pinned: true,
+                    archived: false,
+                    trashed: false,
+                    createdAt: now - 3600000 * 5,
+                    updatedAt: now - 3600000 * 2
+                },
+                {
+                    id: 'n2',
+                    title: 'Rencana Belanja Mingguan',
+                    content: '<div class="inline-check"><input type="checkbox" checked> <span>Beras 5 kg & minyak goreng</span></div><div class="inline-check"><input type="checkbox"> <span>Telur, ayam, dan sayuran segar</span></div><div class="inline-check"><input type="checkbox"> <span>Buah-buahan (pisang, apel, jeruk)</span></div><div class="inline-check"><input type="checkbox"> <span>Kopi bubuk & susu UHT</span></div>',
+                    tags: ['Pribadi', 'Belanja'],
+                    color: 'yellow',
+                    pinned: true,
+                    archived: false,
+                    trashed: false,
+                    createdAt: now - 86400000,
+                    updatedAt: now - 3600000 * 6
+                },
+                {
+                    id: 'n3',
+                    title: 'Catatan Belajar JavaScript',
+                    content: '<p>Menyimpan data sementara di browser menggunakan <code>localStorage</code> sangat praktis:</p><pre>localStorage.setItem("kunci", JSON.stringify(data));\nconst hasil = JSON.parse(localStorage.getItem("kunci"));</pre><p>Jangan lupa gunakan <code>try/catch</code> saat parsing JSON agar aplikasi tetap aman.</p>',
+                    tags: ['Belajar', 'Coding'],
+                    color: 'purple',
+                    pinned: false,
+                    archived: false,
+                    trashed: false,
+                    createdAt: now - 86400000 * 2,
+                    updatedAt: now - 86400000 * 1.5
+                },
+                {
+                    id: 'n4',
+                    title: 'Ide Proyek & Konten',
+                    content: '<ul><li>Membuat portofolio web minimalis</li><li>Menulis artikel tentang manajemen waktu</li><li>Merapikan koleksi buku dan catatan kuliah</li></ul>',
+                    tags: ['Ide', 'Kerja'],
+                    color: 'green',
+                    pinned: false,
+                    archived: false,
+                    trashed: false,
+                    createdAt: now - 86400000 * 3,
+                    updatedAt: now - 86400000 * 3
+                }
+            ];
+        }
+
+        function getDefaultTasks() {
+            const today = new Date();
+            const fmt = (d) => d.toISOString().split('T')[0];
+            const tomorrow = new Date(today); tomorrow.setDate(today.getDate() + 1);
+            const yesterday = new Date(today); yesterday.setDate(today.getDate() - 1);
+
+            return [
+                { id: 't1', text: 'Selesaikan laporan mingguan dan kirim via email', priority: 'high', dueDate: fmt(today), completed: false, createdAt: Date.now() - 10000 },
+                { id: 't2', text: 'Periksa kembali daftar belanja di catatan', priority: 'medium', dueDate: fmt(tomorrow), completed: false, createdAt: Date.now() - 20000 },
+                { id: 't3', text: 'Backup data catatan ke file JSON', priority: 'low', dueDate: '', completed: true, createdAt: Date.now() - 30000 },
+                { id: 't4', text: 'Balas pesan penting dari klien', priority: 'high', dueDate: fmt(yesterday), completed: false, createdAt: Date.now() - 40000 }
+            ];
+        }
+
+        function loadData() {
+            try {
+                const rawNotes = localStorage.getItem(STORAGE_KEY_NOTES);
+                const rawTasks = localStorage.getItem(STORAGE_KEY_TASKS);
+                state.notes = rawNotes ? JSON.parse(rawNotes) : getDefaultNotes();
+                state.tasks = rawTasks ? JSON.parse(rawTasks) : getDefaultTasks();
+            } catch (e) {
+                state.notes = getDefaultNotes();
+                state.tasks = getDefaultTasks();
+            }
+
+            const savedTheme = localStorage.getItem(STORAGE_KEY_THEME) || 'light';
+            applyTheme(savedTheme);
+        }
+
+        function saveNotes() {
+            try {
+                localStorage.setItem(STORAGE_KEY_NOTES, JSON.stringify(state.notes));
+            } catch (e) {
+                showToast('Gagal menyimpan catatan ke penyimpanan lokal.', 'danger');
+            }
+        }
+
+        function saveTasks() {
+            try {
+                localStorage.setItem(STORAGE_KEY_TASKS, JSON.stringify(state.tasks));
+            } catch (e) {
+                showToast('Gagal menyimpan tugas ke penyimpanan lokal.', 'danger');
+            }
+        }
+
+        /* =========================================================
+           UTILITAS UMUM
+           ========================================================= */
+        function generateId(prefix = 'id') {
+            return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+        }
+
+        function stripHtml(html) {
+            const tmp = document.createElement('div');
+            tmp.innerHTML = html || '';
+            return (tmp.textContent || tmp.innerText || '').trim();
+        }
+
+        function formatRelativeTime(ts) {
+            if (!ts) return '-';
+            const diff = Math.floor((Date.now() - ts) / 1000);
+            if (diff < 60) return 'Baru saja';
+            if (diff < 3600) return `${Math.floor(diff / 60)} menit lalu`;
+            if (diff < 86400) return `${Math.floor(diff / 3600)} jam lalu`;
+            const d = new Date(ts);
+            return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const el = document.createElement('div');
+            el.className = `toast ${type}`;
+            el.textContent = message;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transform = 'translateX(20px)';
+                el.style.transition = 'all 0.25s ease';
+                setTimeout(() => el.remove(), 250);
+            }, 2600);
+        }
+
+        function applyTheme(theme) {
+            document.documentElement.setAttribute('data-theme', theme);
+            localStorage.setItem(STORAGE_KEY_THEME, theme);
+            const icon = document.getElementById('themeIcon');
+            if (theme === 'dark') {
+                icon.innerHTML = '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>';
+            } else {
+                icon.innerHTML = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+            }
+        }
+
+        /* =========================================================
+           RENDER SIDEBAR & BADGE
+           ========================================================= */
+        function renderSidebar() {
+            const activeNotes = state.notes.filter(n => !n.archived && !n.trashed);
+            document.getElementById('badgeAll').textContent = activeNotes.length;
+            document.getElementById('badgePinned').textContent = activeNotes.filter(n => n.pinned).length;
+            document.getElementById('badgeArchive').textContent = state.notes.filter(n => n.archived && !n.trashed).length;
+            document.getElementById('badgeTrash').textContent = state.notes.filter(n => n.trashed).length;
+            document.getElementById('badgeTasks').textContent = state.tasks.filter(t => !t.completed).length;
+
+            document.querySelectorAll('.sidebar .nav-item[data-view]').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.view === state.view && !state.selectedTag);
+            });
+
+            // Kumpulkan semua tag unik dari catatan yang tidak di sampah
+            const tagCount = {};
+            state.notes.filter(n => !n.trashed).forEach(n => {
+                (n.tags || []).forEach(tag => {
+                    tagCount[tag] = (tagCount[tag] || 0) + 1;
+                });
+            });
+
+            const tagsEl = document.getElementById('sidebarTags');
+            tagsEl.innerHTML = '';
+            const tagNames = Object.keys(tagCount).sort((a, b) => a.localeCompare(b));
+
+            if (tagNames.length === 0) {
+                tagsEl.innerHTML = '<div style="padding:6px 12px;font-size:0.82rem;color:var(--text-muted);">Belum ada tag</div>';
+                return;
+            }
+
+            tagNames.forEach(tag => {
+                const btn = document.createElement('button');
+                btn.className = `nav-item ${state.selectedTag === tag ? 'active' : ''}`;
+                btn.innerHTML = `
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="width:15px;height:15px;"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+                    <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(tag)}</span>
+                    <span class="nav-badge">${tagCount[tag]}</span>
+                `;
+                btn.addEventListener('click', () => {
+                    state.view = 'all';
+                    state.selectedTag = (state.selectedTag === tag) ? null : tag;
+                    closeMobileSidebar();
+                    render();
+                });
+                tagsEl.appendChild(btn);
+            });
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, s => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[s]));
+        }
+
+        /* =========================================================
+           RENDER UTAMA (CATATAN / TUGAS)
+           ========================================================= */
+        function render() {
+            renderSidebar();
+
+            const pageTitle = document.getElementById('pageTitle');
+            const notesView = document.getElementById('notesView');
+            const tasksView = document.getElementById('tasksView');
+            const notesControls = document.getElementById('notesControls');
+            const btnEmptyTrash = document.getElementById('btnEmptyTrash');
+
+            if (state.view === 'tasks') {
+                pageTitle.textContent = 'Daftar Tugas (To-Do)';
+                notesView.style.display = 'none';
+                notesControls.style.display = 'none';
+                tasksView.style.display = 'block';
+                renderTasks();
+                return;
+            }
+
+            notesView.style.display = 'block';
+            notesControls.style.display = 'flex';
+            tasksView.style.display = 'none';
+            btnEmptyTrash.style.display = (state.view === 'trash' && state.notes.some(n => n.trashed)) ? 'inline-flex' : 'none';
+
+            if (state.selectedTag) {
+                pageTitle.textContent = `Tag: ${state.selectedTag}`;
+            } else {
+                const titles = {
+                    all: 'Semua Catatan',
+                    pinned: 'Catatan Disematkan',
+                    archive: 'Arsip Catatan',
+                    trash: 'Sampah'
+                };
+                pageTitle.textContent = titles[state.view] || 'Semua Catatan';
+            }
+
+            renderNotes();
+        }
+
+        function getFilteredNotes() {
+            let list = state.notes.slice();
+
+            if (state.view === 'trash') {
+                list = list.filter(n => n.trashed);
+            } else if (state.view === 'archive') {
+                list = list.filter(n => n.archived && !n.trashed);
+            } else if (state.view === 'pinned') {
+                list = list.filter(n => n.pinned && !n.archived && !n.trashed);
+            } else {
+                list = list.filter(n => !n.archived && !n.trashed);
+            }
+
+            if (state.selectedTag) {
+                list = list.filter(n => (n.tags || []).includes(state.selectedTag));
+            }
+
+            const q = state.search.trim().toLowerCase();
+            if (q) {
+                list = list.filter(n => {
+                    const text = stripHtml(n.content).toLowerCase();
+                    const title = (n.title || '').toLowerCase();
+                    const tags = (n.tags || []).join(' ').toLowerCase();
+                    return title.includes(q) || text.includes(q) || tags.includes(q);
+                });
+            }
+
+            if (state.sort === 'newest') list.sort((a, b) => b.updatedAt - a.updatedAt);
+            if (state.sort === 'oldest') list.sort((a, b) => a.updatedAt - b.updatedAt);
+            if (state.sort === 'title') list.sort((a, b) => (a.title || '').localeCompare(b.title || ''));
+
+            return list;
+        }
+
+        function createNoteCard(note) {
+            const card = document.createElement('div');
+            card.className = 'note-card';
+            card.dataset.color = note.color || 'default';
+
+            const plainPreview = stripHtml(note.content) || 'Tidak ada isi tambahan...';
+            const tagsHtml = (note.tags || []).map(t => `<span class="tag-pill">${escapeHtml(t)}</span>`).join('');
+
+            let actionsHtml = '';
+            if (note.trashed) {
+                actionsHtml = `
+                    <button class="card-action-btn" data-action="restore" title="Pulihkan">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="width:15px;height:15px;"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+                    </button>
+                    <button class="card-action-btn danger" data-action="deleteForever" title="Hapus Permanen">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="width:15px;height:15px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                    </button>
+                `;
+            } else {
+                actionsHtml = `
+                    <button class="card-action-btn" data-action="pin" title="${note.pinned ? 'Lepas Sematan' : 'Sematkan'}">
+                        <svg viewBox="0 0 24 24" fill="${note.pinned ? 'currentColor' : 'none'}" stroke="currentColor" style="width:15px;height:15px;"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
+                    </button>
+                    <button class="card-action-btn" data-action="archive" title="${note.archived ? 'Batalkan Arsip' : 'Arsipkan'}">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="width:15px;height:15px;"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/></svg>
+                    </button>
+                    <button class="card-action-btn danger" data-action="trash" title="Pindahkan ke Sampah">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="width:15px;height:15px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+                    </button>
+                `;
+            }
+
+            card.innerHTML = `
+                <div class="note-card-header">
+                    <div class="note-card-title">${escapeHtml(note.title || 'Tanpa Judul')}</div>
+                    ${note.pinned && !note.trashed ? '<span class="pin-indicator" title="Disematkan"><svg viewBox="0 0 24 24" fill="currentColor" style="width:15px;height:15px;"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg></span>' : ''}
+                </div>
+                <div class="note-card-preview">${escapeHtml(plainPreview)}</div>
+                ${tagsHtml ? `<div class="note-tags">${tagsHtml}</div>` : ''}
+                <div class="note-card-footer">
+                    <span>${formatRelativeTime(note.updatedAt)}</span>
+                    <div class="card-actions">${actionsHtml}</div>
+                </div>
+            `;
+
+            card.addEventListener('click', (e) => {
+                const actionBtn = e.target.closest('[data-action]');
+                if (actionBtn) {
+                    e.stopPropagation();
+                    handleCardAction(note.id, actionBtn.dataset.action);
+                    return;
+                }
+                if (note.trashed) {
+                    showToast('Pulihkan catatan terlebih dahulu untuk mengedit.', 'info');
+                    return;
+                }
+                openEditor(note.id);
+            });
+
+            return card;
+        }
+
+        function handleCardAction(noteId, action) {
+            const note = state.notes.find(n => n.id === noteId);
+            if (!note) return;
+
+            if (action === 'pin') {
+                note.pinned = !note.pinned;
+                showToast(note.pinned ? 'Catatan disematkan.' : 'Sematan dilepas.', 'success');
+            } else if (action === 'archive') {
+                note.archived = !note.archived;
+                if (note.archived) note.pinned = false;
+                showToast(note.archived ? 'Catatan dipindahkan ke Arsip.' : 'Catatan dipulihkan dari Arsip.', 'success');
+            } else if (action === 'trash') {
+                note.trashed = true;
+                note.pinned = false;
+                showToast('Catatan dipindahkan ke Sampah.', 'danger');
+            } else if (action === 'restore') {
+                note.trashed = false;
+                showToast('Catatan berhasil dipulihkan!', 'success');
+            } else if (action === 'deleteForever') {
+                if (confirm('Hapus catatan ini secara permanen? Tindakan ini tidak dapat dibatalkan.')) {
+                    state.notes = state.notes.filter(n => n.id !== noteId);
+                    showToast('Catatan dihapus permanen.', 'danger');
+                } else {
+                    return;
+                }
+            }
+            saveNotes();
+            render();
+        }
+
+        function renderNotes() {
+            const notes = getFilteredNotes();
+            const pinnedSection = document.getElementById('pinnedSection');
+            const pinnedGrid = document.getElementById('pinnedGrid');
+            const othersLabel = document.getElementById('othersLabel');
+            const notesGrid = document.getElementById('notesGrid');
+            const notesEmpty = document.getElementById('notesEmpty');
+
+            const isList = state.layout === 'list';
+            pinnedGrid.classList.toggle('list-view', isList);
+            notesGrid.classList.toggle('list-view', isList);
+
+            pinnedGrid.innerHTML = '';
+            notesGrid.innerHTML = '';
+
+            if (notes.length === 0) {
+                pinnedSection.style.display = 'none';
+                othersLabel.style.display = 'none';
+                notesEmpty.style.display = 'flex';
+                return;
+            }
+
+            notesEmpty.style.display = 'none';
+
+            if (state.view === 'all' && !state.selectedTag) {
+                const pinned = notes.filter(n => n.pinned);
+                const others = notes.filter(n => !n.pinned);
+
+                if (pinned.length > 0) {
+                    pinnedSection.style.display = 'block';
+                    pinned.forEach(n => pinnedGrid.appendChild(createNoteCard(n)));
+                    othersLabel.style.display = others.length > 0 ? 'flex' : 'none';
+                } else {
+                    pinnedSection.style.display = 'none';
+                    othersLabel.style.display = 'none';
+                }
+                others.forEach(n => notesGrid.appendChild(createNoteCard(n)));
+            } else {
+                pinnedSection.style.display = 'none';
+                othersLabel.style.display = 'none';
+                notes.forEach(n => notesGrid.appendChild(createNoteCard(n)));
+            }
+        }
+
+        /* =========================================================
+           RENDER TUGAS (TO-DO LIST)
+           ========================================================= */
+        function renderTasks() {
+            const total = state.tasks.length;
+            const completed = state.tasks.filter(t => t.completed).length;
+            const pct = total === 0 ? 0 : Math.round((completed / total) * 100);
+
+            document.getElementById('taskProgressText').textContent = `${completed} dari ${total} selesai (${pct}%)`;
+            document.getElementById('taskProgressBar').style.width = `${pct}%`;
+
+            let list = state.tasks.slice();
+            if (state.taskFilter === 'active') list = list.filter(t => !t.completed);
+            if (state.taskFilter === 'completed') list = list.filter(t => t.completed);
+
+            const q = state.search.trim().toLowerCase();
+            if (q) list = list.filter(t => t.text.toLowerCase().includes(q));
+
+            const taskListEl = document.getElementById('taskList');
+            const tasksEmpty = document.getElementById('tasksEmpty');
+            taskListEl.innerHTML = '';
+
+            if (list.length === 0) {
+                tasksEmpty.style.display = 'flex';
+                return;
+            }
+            tasksEmpty.style.display = 'none';
+
+            const todayStr = new Date().toISOString().split('T')[0];
+            const prioLabel = { high: 'Tinggi', medium: 'Sedang', low: 'Rendah' };
+
+            list.sort((a, b) => a.completed - b.completed || b.createdAt - a.createdAt).forEach(task => {
+                const item = document.createElement('div');
+                item.className = `task-item ${task.completed ? 'completed' : ''}`;
+
+                let dueHtml = '';
+                if (task.dueDate) {
+                    let cls = '';
+                    let prefix = 'Tenggat: ';
+                    if (!task.completed && task.dueDate < todayStr) { cls = 'overdue'; prefix = 'Terlambat: '; }
+                    else if (!task.completed && task.dueDate === todayStr) { cls = 'today'; prefix = 'Hari ini: '; }
+                    const formatted = new Date(task.dueDate + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+                    dueHtml = `<span class="due-badge ${cls}">📅 ${prefix}${formatted}</span>`;
+                }
+
+                item.innerHTML = `
+                    <input type="checkbox" class="task-checkbox" ${task.completed ? 'checked' : ''} aria-label="Tandai selesai">
+                    <div class="task-body">
+                        <div class="task-text">${escapeHtml(task.text)}</div>
+                        <div class="task-meta">
+                            <span class="priority-badge priority-${task.priority}">${prioLabel[task.priority] || 'Sedang'}</span>
+                            ${dueHtml}
+                        </div>
+                    </div>
+                    <button class="card-action-btn danger" title="Hapus tugas">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="width:16px;height:16px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+                    </button>
+                `;
+
+                item.querySelector('.task-checkbox').addEventListener('change', () => {
+                    task.completed = !task.completed;
+                    saveTasks();
+                    render();
+                    showToast(task.completed ? 'Tugas selesai! Kerja bagus 🎉' : 'Tugas ditandai aktif kembali.', 'success');
+                });
+
+                item.querySelector('.card-action-btn').addEventListener('click', () => {
+                    state.tasks = state.tasks.filter(t => t.id !== task.id);
+                    saveTasks();
+                    render();
+                    showToast('Tugas dihapus.', 'danger');
+                });
+
+                taskListEl.appendChild(item);
+            });
+        }
+
+        /* =========================================================
+           EDITOR MODAL (RICH TEXT & AUTO-SAVE)
+           ========================================================= */
+        const editorBackdrop = document.getElementById('editorBackdrop');
+        const editorModal = document.getElementById('editorModal');
+        const edTitle = document.getElementById('edTitle');
+        const edContent = document.getElementById('edContent');
+        const edTagInput = document.getElementById('edTagInput');
+        const edTagsContainer = document.getElementById('edTagsContainer');
+
+        function openEditor(noteId = null) {
+            let note;
+            if (noteId) {
+                note = state.notes.find(n => n.id === noteId);
+                if (!note) return;
+            } else {
+                note = {
+                    id: generateId('note'),
+                    title: '',
+                    content: '',
+                    tags: state.selectedTag ? [state.selectedTag] : [],
+                    color: 'default',
+                    pinned: state.view === 'pinned',
+                    archived: false,
+                    trashed: false,
+                    createdAt: Date.now(),
+                    updatedAt: Date.now()
+                };
+                state.notes.unshift(note);
+                saveNotes();
+            }
+
+            state.activeNoteId = note.id;
+            edTitle.value = note.title || '';
+            edContent.innerHTML = note.content || '';
+            setEditorColor(note.color || 'default');
+            document.getElementById('edPinBtn').classList.toggle('active', !!note.pinned);
+            renderEditorTags(note.tags || []);
+            updateEditorStats(note.updatedAt);
+
+            editorBackdrop.classList.add('open');
+            edTitle.focus();
+            render();
+        }
+
+        function closeEditor() {
+            if (!state.activeNoteId) return;
+            const note = state.notes.find(n => n.id === state.activeNoteId);
+            if (note && !note.title.trim() && !stripHtml(note.content)) {
+                state.notes = state.notes.filter(n => n.id !== note.id);
+                saveNotes();
+            }
+            state.activeNoteId = null;
+            editorModal.classList.remove('focus-mode');
+            editorBackdrop.classList.remove('focus-backdrop');
+            editorBackdrop.classList.remove('open');
+            render();
+        }
+
+        function getActiveNote() {
+            return state.notes.find(n => n.id === state.activeNoteId) || null;
+        }
+
+        function autoSaveActiveNote() {
+            const note = getActiveNote();
+            if (!note) return;
+            note.title = edTitle.value;
+            note.content = edContent.innerHTML;
+            note.updatedAt = Date.now();
+            saveNotes();
+            updateEditorStats(note.updatedAt);
+        }
+
+        function updateEditorStats(updatedAt) {
+            const text = stripHtml(edContent.innerHTML);
+            const words = text ? text.split(/\s+/).filter(Boolean).length : 0;
+            document.getElementById('statWords').textContent = `${words} kata`;
+            document.getElementById('statChars').textContent = `${text.length} karakter`;
+            document.getElementById('statUpdated').textContent = `Diubah: ${formatRelativeTime(updatedAt)}`;
+        }
+
+        function setEditorColor(color) {
+            editorModal.dataset.color = color;
+            document.querySelectorAll('#colorPalette .color-dot').forEach(dot => {
+                dot.classList.toggle('selected', dot.dataset.color === color);
+            });
+        }
+
+        function renderEditorTags(tags) {
+            edTagsContainer.querySelectorAll('.editor-tag-chip').forEach(el => el.remove());
+            tags.forEach(tag => {
+                const chip = document.createElement('span');
+                chip.className = 'editor-tag-chip';
+                chip.innerHTML = `${escapeHtml(tag)} <button type="button" title="Hapus tag">&times;</button>`;
+                chip.querySelector('button').addEventListener('click', () => {
+                    const note = getActiveNote();
+                    if (!note) return;
+                    note.tags = note.tags.filter(t => t !== tag);
+                    note.updatedAt = Date.now();
+                    saveNotes();
+                    renderEditorTags(note.tags);
+                });
+                edTagsContainer.insertBefore(chip, edTagInput);
+            });
+        }
+
+        /* =========================================================
+           EKSPOR & IMPOR FILE
+           ========================================================= */
+        function downloadFile(filename, content, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+        }
+
+        function exportAllJson() {
+            const backup = {
+                app: 'CatatanKu',
+                exportedAt: new Date().toISOString(),
+                notes: state.notes,
+                tasks: state.tasks
+            };
+            const dateStr = new Date().toISOString().split('T')[0];
+            downloadFile(`catatanku-backup-${dateStr}.json`, JSON.stringify(backup, null, 2), 'application/json');
+            showToast('Backup JSON berhasil diekspor!', 'success');
+        }
+
+        function exportSingleNote(ext) {
+            const note = getActiveNote();
+            if (!note) return;
+            const safeTitle = (note.title || 'catatan').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+            let body = '';
+            if (ext === 'md') {
+                body = `# ${note.title || 'Tanpa Judul'}\n\n`;
+                if (note.tags && note.tags.length) body += `Tag: ${note.tags.map(t => '#' + t).join(' ')}\n\n`;
+                body += stripHtml(note.content);
+                downloadFile(`${safeTitle}.md`, body, 'text/markdown');
+            } else {
+                body = `${note.title || 'Tanpa Judul'}\n${'='.repeat(30)}\n\n${stripHtml(note.content)}`;
+                downloadFile(`${safeTitle}.txt`, body, 'text/plain');
+            }
+            showToast(`Catatan diekspor ke .${ext.toUpperCase()}`, 'success');
+        }
+
+        /* =========================================================
+           EVENT LISTENERS
+           ========================================================= */
+        function closeMobileSidebar() {
+            document.getElementById('sidebar').classList.remove('open');
+            document.getElementById('sidebarOverlay').classList.remove('open');
+        }
+
+        document.getElementById('mobileMenuBtn').addEventListener('click', () => {
+            document.getElementById('sidebar').classList.add('open');
+            document.getElementById('sidebarOverlay').classList.add('open');
+        });
+        document.getElementById('sidebarOverlay').addEventListener('click', closeMobileSidebar);
+
+        document.querySelectorAll('.sidebar .nav-item[data-view]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.view = btn.dataset.view;
+                state.selectedTag = null;
+                closeMobileSidebar();
+                render();
+            });
+        });
+
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+            state.search = e.target.value;
+            render();
+        });
+
+        document.getElementById('sortSelect').addEventListener('change', (e) => {
+            state.sort = e.target.value;
+            render();
+        });
+
+        document.getElementById('btnGridView').addEventListener('click', () => {
+            state.layout = 'grid';
+            document.getElementById('btnGridView').classList.add('active');
+            document.getElementById('btnListView').classList.remove('active');
+            render();
+        });
+
+        document.getElementById('btnListView').addEventListener('click', () => {
+            state.layout = 'list';
+            document.getElementById('btnListView').classList.add('active');
+            document.getElementById('btnGridView').classList.remove('active');
+            render();
+        });
+
+        document.getElementById('btnThemeToggle').addEventListener('click', () => {
+            const current = document.documentElement.getAttribute('data-theme');
+            applyTheme(current === 'dark' ? 'light' : 'dark');
+        });
+
+        document.getElementById('btnNewNote').addEventListener('click', () => {
+            if (state.view === 'tasks') state.view = 'all';
+            openEditor(null);
+        });
+
+        document.getElementById('btnEmptyTrash').addEventListener('click', () => {
+            if (confirm('Kosongkan semua catatan di Sampah secara permanen?')) {
+                state.notes = state.notes.filter(n => !n.trashed);
+                saveNotes();
+                render();
+                showToast('Sampah berhasil dikosongkan.', 'danger');
+            }
+        });
+
+        // Form Tugas
+        document.getElementById('taskForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const text = document.getElementById('taskInput').value.trim();
+            if (!text) return;
+            state.tasks.unshift({
+                id: generateId('task'),
+                text,
+                priority: document.getElementById('taskPriority').value,
+                dueDate: document.getElementById('taskDueDate').value,
+                completed: false,
+                createdAt: Date.now()
+            });
+            document.getElementById('taskInput').value = '';
+            document.getElementById('taskDueDate').value = '';
+            saveTasks();
+            render();
+            showToast('Tugas baru ditambahkan!', 'success');
+        });
+
+        document.querySelectorAll('.filter-chip[data-task-filter]').forEach(chip => {
+            chip.addEventListener('click', () => {
+                document.querySelectorAll('.filter-chip[data-task-filter]').forEach(c => c.classList.remove('active'));
+                chip.classList.add('active');
+                state.taskFilter = chip.dataset.taskFilter;
+                renderTasks();
+            });
+        });
+
+        // Editor Event Listeners
+        edTitle.addEventListener('input', autoSaveActiveNote);
+        edContent.addEventListener('input', autoSaveActiveNote);
+
+        edTagInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                const val = edTagInput.value.trim();
+                const note = getActiveNote();
+                if (!val || !note) return;
+                if (!note.tags) note.tags = [];
+                if (!note.tags.includes(val)) {
+                    note.tags.push(val);
+                    note.updatedAt = Date.now();
+                    saveNotes();
+                    renderEditorTags(note.tags);
+                }
+                edTagInput.value = '';
+            }
+        });
+
+        document.querySelectorAll('#colorPalette .color-dot').forEach(dot => {
+            dot.addEventListener('click', () => {
+                const note = getActiveNote();
+                if (!note) return;
+                note.color = dot.dataset.color;
+                note.updatedAt = Date.now();
+                setEditorColor(note.color);
+                saveNotes();
+            });
+        });
+
+        document.querySelectorAll('.editor-toolbar .tb-btn[data-cmd]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                edContent.focus();
+                document.execCommand(btn.dataset.cmd, false, btn.dataset.val || null);
+                autoSaveActiveNote();
+            });
+        });
+
+        document.getElementById('tbChecklist').addEventListener('click', () => {
+            edContent.focus();
+            document.execCommand('insertHTML', false, '<div class="inline-check"><input type="checkbox"> <span>Item tugas...</span></div>');
+            autoSaveActiveNote();
+        });
+
+        document.getElementById('edPinBtn').addEventListener('click', () => {
+            const note = getActiveNote();
+            if (!note) return;
+            note.pinned = !note.pinned;
+            document.getElementById('edPinBtn').classList.toggle('active', note.pinned);
+            saveNotes();
+            showToast(note.pinned ? 'Catatan disematkan.' : 'Sematan dilepas.', 'success');
+        });
+
+        document.getElementById('edDuplicateBtn').addEventListener('click', () => {
+            const note = getActiveNote();
+            if (!note) return;
+            const copy = {
+                ...note,
+                id: generateId('note'),
+                title: (note.title || 'Tanpa Judul') + ' (Salinan)',
+                tags: [...(note.tags || [])],
+                createdAt: Date.now(),
+                updatedAt: Date.now()
+            };
+            state.notes.unshift(copy);
+            saveNotes();
+            showToast('Catatan berhasil diduplikat!', 'success');
+            render();
+        });
+
+        document.getElementById('edExportTxtBtn').addEventListener('click', () => exportSingleNote('txt'));
+        document.getElementById('edExportMdBtn').addEventListener('click', () => exportSingleNote('md'));
+        document.getElementById('edPrintBtn').addEventListener('click', () => window.print());
+
+        document.getElementById('edFocusBtn').addEventListener('click', () => {
+            editorModal.classList.toggle('focus-mode');
+            editorBackdrop.classList.toggle('focus-backdrop');
+        });
+
+        document.getElementById('edArchiveBtn').addEventListener('click', () => {
+            const note = getActiveNote();
+            if (!note) return;
+            note.archived = !note.archived;
+            saveNotes();
+            showToast(note.archived ? 'Catatan diarsipkan.' : 'Catatan dipulihkan dari arsip.', 'success');
+            closeEditor();
+        });
+
+        document.getElementById('edDeleteBtn').addEventListener('click', () => {
+            const note = getActiveNote();
+            if (!note) return;
+            note.trashed = true;
+            note.pinned = false;
+            saveNotes();
+            showToast('Catatan dipindahkan ke Sampah.', 'danger');
+            closeEditor();
+        });
+
+        document.getElementById('edCloseBtn').addEventListener('click', closeEditor);
+        document.getElementById('edSaveBtn').addEventListener('click', () => {
+            autoSaveActiveNote();
+            showToast('Catatan tersimpan otomatis.', 'success');
+            closeEditor();
+        });
+
+        editorBackdrop.addEventListener('click', (e) => {
+            if (e.target === editorBackdrop) closeEditor();
+        });
+
+        // Ekspor & Impor JSON
+        document.getElementById('btnExportJson').addEventListener('click', exportAllJson);
+        document.getElementById('btnImportJson').addEventListener('click', () => {
+            document.getElementById('importFileInput').click();
+        });
+
+        document.getElementById('importFileInput').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                try {
+                    const data = JSON.parse(ev.target.result);
+                    if (Array.isArray(data.notes)) state.notes = data.notes;
+                    if (Array.isArray(data.tasks)) state.tasks = data.tasks;
+                    saveNotes();
+                    saveTasks();
+                    render();
+                    showToast('Data backup JSON berhasil diimpor!', 'success');
+                } catch (err) {
+                    showToast('File JSON tidak valid.', 'danger');
+                }
+            };
+            reader.readAsText(file);
+            e.target.value = '';
+        });
+
+        // Pintasan Keyboard (Ctrl+S & Esc)
+        document.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+                e.preventDefault();
+                if (state.activeNoteId) {
+                    autoSaveActiveNote();
+                    showToast('Catatan berhasil disimpan!', 'success');
+                }
+            } else if (e.key === 'Escape' && editorBackdrop.classList.contains('open')) {
+                closeEditor();
+            }
+        });
+
+        // Inisialisasi Aplikasi
+        loadData();
+        render();
+    </script>
+</body>
+</html>
